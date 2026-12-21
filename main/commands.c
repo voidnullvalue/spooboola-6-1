@@ -29,6 +29,11 @@
 #include "uart_bridge.h"
 #include "reboot.h"
 
+#ifdef CONFIG_ESP_DAP_PARTY_LIGHT_CONTROLLER
+#include "app_mode.h"
+#include "controller.h"
+#endif
+
 #ifdef CONFIG_ESP_GPIO_CONTROL_ENABLED
 #include "gpio_control.h"
 
@@ -87,6 +92,13 @@ struct command_context {
         struct arg_str *mode;
         struct arg_end *end;
     } wifi_mode_args;
+#endif
+
+#ifdef CONFIG_ESP_DAP_PARTY_LIGHT_CONTROLLER
+    struct {
+        struct arg_str *mode;
+        struct arg_end *end;
+    } app_mode_args;
 #endif
 
 #if defined(CONFIG_ESP_UART_BRIDGE_1_ENABLED) || \
@@ -534,6 +546,44 @@ static int adc_cmd_handler(void *context, int argc, char **argv)
 }
 #endif
 
+#ifdef CONFIG_ESP_DAP_PARTY_LIGHT_CONTROLLER
+static int app_mode_cmd_handler(void *context, int argc, char **argv)
+{
+    struct command_context *ctx = context;
+    FILE *out = ctx->out;
+    int nerrors = arg_parse(argc, argv, (void **)&ctx->app_mode_args);
+    if (nerrors != 0) {
+        arg_print_errors(out, ctx->app_mode_args.end, argv[0]);
+        fprintf(out, "Usage: mode <programmer|controller>\n");
+        return 1;
+    }
+
+    enum app_mode target;
+    if (!app_mode_parse(ctx->app_mode_args.mode->sval[0], &target)) {
+        fprintf(out, "Error: expected programmer or controller.\n");
+        return 1;
+    }
+    enum app_mode current = app_mode_get();
+    if (app_mode_get_next() == target) {
+        fprintf(out, "Boot mode is already set to %s.\n", app_mode_name(target));
+        return 0;
+    }
+    if (current == APP_MODE_CONTROLLER && target == APP_MODE_PROGRAMMER &&
+        !controller_return_swd()) {
+        fprintf(out, "Warning: target did not confirm SWD return. "
+                "A target power cycle may be required.\n");
+    }
+    esp_err_t err = app_mode_set(target);
+    if (err != ESP_OK) {
+        fprintf(out, "Error saving mode: %s\n", esp_err_to_name(err));
+        return 1;
+    }
+    fprintf(out, "Mode saved: %s. Reboot required to activate.\n",
+            app_mode_name(target));
+    return 0;
+}
+#endif
+
 static int reboot_cmd_handler(void *context, int argc, char **argv)
 {
     struct command_context *ctx = context;
@@ -680,6 +730,9 @@ static int help_cmd_handler(void *context, int argc, char **argv)
     fprintf(out, "  adc <gpio> <output_sps> <averaging> <format> - Configure "
            "ADC streaming settings.\n");
 #endif
+#ifdef CONFIG_ESP_DAP_PARTY_LIGHT_CONTROLLER
+    fprintf(out, "  mode <programmer|controller> - Select boot mode.\n");
+#endif
     fprintf(out, "  reboot - Restart the device.\n");
     fprintf(out, "  status - Report network status.\n");
     return 0;
@@ -716,6 +769,12 @@ static struct command_context *command_context_create(enum command_transport tra
     ctx->ap_args.end = arg_end(3);
     ctx->wifi_mode_args.mode = arg_str1(NULL, NULL, "<sta|ap|default>", "WiFi mode");
     ctx->wifi_mode_args.end = arg_end(1);
+#endif
+
+#ifdef CONFIG_ESP_DAP_PARTY_LIGHT_CONTROLLER
+    ctx->app_mode_args.mode = arg_str1(NULL, NULL, "<programmer|controller>",
+            "Boot mode");
+    ctx->app_mode_args.end = arg_end(1);
 #endif
 
 #if defined(CONFIG_ESP_UART_BRIDGE_1_ENABLED) || \
@@ -772,6 +831,9 @@ static const struct {
     defined(CONFIG_ESP_UART_BRIDGE_3_ENABLED)
     { "uart",   uart_cmd_handler },
 #endif
+#ifdef CONFIG_ESP_DAP_PARTY_LIGHT_CONTROLLER
+    { "mode",   app_mode_cmd_handler },
+#endif
 #ifdef CONFIG_ESP_DAP_MANAGE_WIFI
     { "wifi",   wifi_cmd_handler },
     { "ap",     ap_cmd_handler },
@@ -801,6 +863,10 @@ static void command_context_destroy(struct command_context *ctx)
 #ifdef CONFIG_ESP_ADC_STREAM_ENABLED
     arg_freetable((void **)&ctx->adc_args,
             sizeof(ctx->adc_args) / sizeof(void *));
+#endif
+#ifdef CONFIG_ESP_DAP_PARTY_LIGHT_CONTROLLER
+    arg_freetable((void **)&ctx->app_mode_args,
+            sizeof(ctx->app_mode_args) / sizeof(void *));
 #endif
     free(ctx);
 }
@@ -1005,6 +1071,16 @@ void commands_init_serial(void)
         .context = ctx,
     };
     ESP_ERROR_CHECK(esp_console_cmd_register(&status_cmd));
+
+#ifdef CONFIG_ESP_DAP_PARTY_LIGHT_CONTROLLER
+    const esp_console_cmd_t app_mode_cmd = {
+        .command = "mode",
+        .help = "Select programmer or controller boot mode",
+        .func_w_context = app_mode_cmd_handler,
+        .context = ctx,
+    };
+    ESP_ERROR_CHECK(esp_console_cmd_register(&app_mode_cmd));
+#endif
 
 #ifdef CONFIG_ESP_DAP_MANAGE_WIFI
     const esp_console_cmd_t wifi_cmd = {

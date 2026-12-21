@@ -1,0 +1,4 @@
+Main flash: 0x08000000–0x0800ffff; 128 sectors of 512 bytes
+Algorithm load: 0x200014f8
+ProgramPage entry: 0x200016e3
+Official FLM metadata and SRAM relocation checks passed.

@@ -1,0 +1,1 @@
+Official FLM descriptor lookup returned 0x200017b4; all writes confined to SRAM

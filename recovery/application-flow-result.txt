@@ -1,0 +1,7 @@
+Application 0x08000000–0x0800ffff; SHA-256 5b79147c405b19ebb7eb18b1e84f37c36c83f3df7586f592337fb6912dfb073e
+/tmp/tmplrh7rsi5/backups/application-vwe5mzx2
+Independent 64 KiB readback matches
+Application 0x08000000–0x0800ffff; SHA-256 f29c3ab763c99bb2c4ad54885ec2dee96c28b0a2d90c0a78e1bab7ad35e41f83
+/tmp/tmplrh7rsi5/backups/application-ghaeqli6
+Independent 64 KiB readback matches
+Mocked replacement and factory restore changed only two application sectors and verified independently

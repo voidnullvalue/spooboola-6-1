@@ -56,6 +56,12 @@
 #include "commands.h"
 #include "reboot.h"
 
+#ifdef CONFIG_ESP_DAP_PARTY_LIGHT_CONTROLLER
+#include "app_mode.h"
+#include "web_server.h"
+#include "party_light.h"
+#endif
+
 #ifdef CONFIG_ESP_GPIO_CONTROL_ENABLED
 #include "gpio_control.h"
 #endif
@@ -581,6 +587,14 @@ void app_main(void)
     commands_init_serial();
 #endif
 
+#ifdef CONFIG_ESP_DAP_PARTY_LIGHT_CONTROLLER
+    app_mode_init();
+    if (app_mode_get() == APP_MODE_CONTROLLER) {
+        party_light_run();
+        return;
+    }
+#endif
+
 #ifdef CONFIG_ESP_DAP_MANAGE_WIFI
     /* Initialize WiFi and connect to AP. If unable to connect after retries,
      * then force a reboot in an attempt to recover.
@@ -595,6 +609,16 @@ void app_main(void)
         fprintf(stderr, "Restarting due to WiFi connection failures.\n");
         reboot();
     }
+#endif
+
+#ifdef CONFIG_ESP_DAP_PARTY_LIGHT_CONTROLLER
+    esp_err_t web_err = web_server_start_programmer();
+    if (web_err != ESP_OK)
+        fprintf(stderr, "Programmer web recovery failed: %s\n", esp_err_to_name(web_err));
+#ifdef CONFIG_ESP_DAP_MANAGE_WIFI
+    else
+        wifi_mark_service_started();
+#endif
 #endif
 
     if(cmsis_dap_tcp_task_start() != pdPASS) {

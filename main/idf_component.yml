@@ -5,3 +5,6 @@ dependencies:
   # Reentrant, multi-instance line editing for the TCP console.
   espressif/esp_linenoise:
     version: "^1.0.0"
+  # MQTT client for the party light controller mode.
+  espressif/mqtt:
+    version: "^1.0.0"

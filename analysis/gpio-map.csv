@@ -1,0 +1,29 @@
+MCU pin,QFN32 pin,TSSOP20 pin,QFN20 pin,Physical component or role,Active polarity,PWM timer/channel,Initialization and runtime behavior,Evidence,Confidence
+PA0,5,5,2,Light PWM channel color unverified,MCU active-high; load unknown,TIM1 CH4,AF3 push-pull no pull with initial CCR4 zero,0x080081a8 and 0x0800818c; DS1010 table 3-2; live MODE AFL and CCER,High digital; physical unverified
+PA1,6,6,3,Light PWM channel color unverified,MCU active-high; load unknown,TIM1 CH3,AF3 push-pull no pull with initial CCR3 zero,0x080081a8 and 0x0800817e; DS1010 table 3-2; live MODE AFL and CCER,High digital; physical unverified
+PA2,7,,,Light PWM channel color unverified,MCU active-high; load unknown,TIM1 CH2,AF3 push-pull no pull with initial CCR2 zero,0x080081a8 and 0x08008170; DS1010 table 3-2; live MODE AFL and CCER,High digital; physical unverified
+PA3,8,,,Light PWM channel color unverified,MCU active-high; load unknown,TIM1 CH1,AF3 push-pull no pull with initial CCR1 zero,0x080081a8 and 0x08008166; DS1010 table 3-2; live MODE AFL and CCER,High digital; physical unverified
+PA4,9,,,Switched load unknown; ROM UART2 TX,Unknown,GPIO in factory app,Push-pull output cleared at init,0x08007ad8 mask 0x96f0; UM1000 section 9,High mode; load unverified
+PA5,10,,,Switched load unknown; ROM UART2 RX,Unknown,GPIO in factory app,Push-pull output cleared at init; set in conditional path,0x08007ad8 and 0x08006d0a; UM1000 section 9,High mode; load unverified
+PA6,11,,,Switched load unknown,Unknown,,Push-pull output cleared at init,0x08007ad8 mask 0x96f0,High mode; load unverified
+PA7,12,,,Switched load unknown,Unknown,,Push-pull output cleared at init,0x08007ad8 mask 0x96f0,High mode; load unverified
+PA8,16,10,7,Switched load unknown,Unknown,,Push-pull output cleared at init,0x080079e4 mask 0x100,High mode; load unverified
+PA9,19,13,10,Switched load unknown,Unknown,,Push-pull output cleared at init,0x08007ad8 mask 0x96f0,High mode; load unverified
+PA10,20,14,11,Switched load unknown,Unknown,,Push-pull output cleared at init,0x08007ad8 mask 0x96f0,High mode; load unverified
+PA11,21,15,12,Sampled digital input; sensor identity unknown,Counter branch on low or high depending on state,,Input with no internal pull,0x08007c38 and 0x08003028/0x0800307e,High mode and use; sensor unverified
+PA12,22,16,13,Switched load unknown,Unknown,,Push-pull output cleared at init,0x08007ad8 mask 0x96f0,High mode; load unverified
+PA13,23,17,14,Pad D SWDIO; proposed app UART1 RX,Bidirectional,,AF0 observed; AF1 UART1 RX available,DS1010 table 3-2; working SWD wiring; live MODE AFH,High
+PA14,24,18,15,Pad C SWCLK; proposed app UART1 TX,Clock,,AF0 observed; AF1 UART1 TX available,DS1010 table 3-2; working SWD wiring; live MODE AFH,High
+PA15,25,,,Switched load unknown,Unknown,,Push-pull output cleared at init; set in conditional path,0x08007ad8 and 0x08006d24,High mode; load unverified
+PB0,17,11,8,Auxiliary sampled input; physical component unknown,Low triggers timer and release counted,,Input with pull-up,0x08007aa8 and 0x08002cfc,High digital; physical unverified
+PB1,18,12,9,IR receiver data candidate,Idle high with low pulses inferred,,Input with pull-up; sampled in TIM3 IRQ,0x08007a20 and 0x08002a50; pulse-width decoder,High signal role; receiver continuity pending
+PB3,26,19,16,Switched load unknown,Unknown,,Push-pull output cleared at init,0x08007ad8 mask 0x01f8; live MODE,High mode; load unverified
+PB4,27,20,17,Switched load unknown,Unknown,,Push-pull output cleared at init; set in conditional path,0x08007ad8 and 0x08006d1c,High mode; load unverified
+PB5,28,,,Switched load unknown,Unknown,,Push-pull output cleared at init,0x08007ad8 mask 0x01f8; live MODE,High mode; load unverified
+PB6,29,,,Switched load unknown,Unknown,,Push-pull output cleared at init,0x08007ad8 mask 0x01f8; live MODE,High mode; load unverified
+PB7,30,,,Switched load unknown,Unknown,,Push-pull output cleared at init; set in conditional path,0x08007ad8 and 0x08006d14,High mode; load unverified
+PB8,32,1,18,Software-modulated load unknown,MCU high during on window; load unknown,Software via timer scheduler,Push-pull output cleared at init; thresholded set and clear,0x08007ad8 and 0x0800197a–0x0800199a,High digital; load unverified
+PF1,2,2,19,Switched load unknown,Unknown,,Push-pull output cleared at init; set in conditional path,0x08007ad8 and 0x08006d02,High mode; load unverified
+PF2,3,3,20,Switched load unknown,Unknown,,Push-pull output cleared at init; set in conditional path,0x08007ad8 and 0x08006cfa,High mode; load unverified
+PF3,4,4,1,Pad N reset,Active low,,Dedicated reset role; GPIO mode field reads analog,DS1010 pin table and supplied reset wiring,High role; continuity pending
+PF4,31,,,BOOT0 strap and run-mode switched GPIO output,High selects ROM at reset under saved options,,Push-pull output cleared after app init; do not hold a hard drive into run-mode,DS1010 pin table; RM1008 table 3-3; 0x08007ad8 mask 0x16,High digital; access point unverified

@@ -1239,4 +1239,14 @@ menu "CMSIS-DAP configuration"
             console. Also manually enable FREERTOS_RUN_TIME_COUNTER_TYPE_U64
             to avoid counter overflow.
 
+    config ESP_DAP_PARTY_LIGHT_CONTROLLER
+        bool "Enable SPOOBOOLA party light controller mode"
+        default n
+        depends on ESP_DAP_MANAGE_WIFI
+        help
+            Builds the dual-mode party light controller alongside the
+            CMSIS-DAP programmer. The mode is stored in NVS and defaults to
+            programmer mode; use the 'mode' console command or the web API to
+            switch. Requires a partition table with OTA slots for web OTA.
+
 endmenu

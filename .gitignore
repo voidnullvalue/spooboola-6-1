@@ -4,3 +4,22 @@ build*/
 managed_components/
 dependencies.lock
 .cache/
+
+# Local research inputs and reproducible tool outputs.
+/vendor/
+/docs/*.pdf
+/session-*.md
+/phase3-*.log
+*.log
+**/__pycache__/
+/diagnostic/*.bin
+/diagnostic/*.elf
+/diagnostic/*.map
+/diagnostic/*.lst
+/peripheral/*.bin
+/peripheral/*.elf
+/peripheral/*.map
+/peripheral/*.lst
+/peripheral/*.sha256
+/recovery/*.bin
+/recovery/*.elf

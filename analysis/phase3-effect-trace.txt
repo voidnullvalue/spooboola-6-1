@@ -1,0 +1,57 @@
+Software PWM at phase 0 (one duty byte set to 1):
+  record 0 +16: 0x20000088 -> PA10
+  record 0 +17: 0x20000089 -> PA15
+  record 0 +18: 0x2000008a -> PA9
+  record 1 +16: 0x2000009b -> PA12
+  record 2 +16: 0x200000ae -> PB5
+  record 2 +17: 0x200000af -> PB4
+  record 2 +18: 0x200000b0 -> PB3
+  record 3 +16: 0x200000c1 -> PB8
+  record 3 +17: 0x200000c2 -> PF2
+  record 4 +18: 0x200000d6 -> PF1
+  record 5 +16: 0x200000e7 -> PF4
+  record 5 +17: 0x200000e8 -> PB7
+  record 5 +18: 0x200000e9 -> PB6
+  record 6 +16: 0x200000fa -> PA6
+  record 6 +17: 0x200000fb -> PA5
+  record 6 +18: 0x200000fc -> PA4
+  record 7 +16: 0x2000010d -> PA7
+GPIO visited with all duty bytes zero:
+  PA10, PA15, PA9, PA12, PB5, PB4, PB3, PB8, PF2, PF1, PF4, PB7, PB6, PA6, PA5, PA4, PA7
+Decoded command dispatch starting in synthetic enabled state:
+  baseline: no other SRAM changes; no direct GPIO write
+    120 synthetic iterations: high GPIO none; final CCR1–4 (0, 0, 0, 0)
+  0x08: +21:44>08; no direct GPIO write
+    120 synthetic iterations: high GPIO none; final CCR1–4 (0, 0, 0, 0)
+  0x52: +21:44>52, +25:00>01, +2c:00>02; no direct GPIO write
+    120 synthetic iterations: high GPIO none; final CCR1–4 (0, 0, 0, 0)
+  0x09: +21:44>09; no direct GPIO write
+    120 synthetic iterations: high GPIO none; final CCR1–4 (0, 0, 0, 0)
+  0x40: +21:44>40; no direct GPIO write
+    120 synthetic iterations: high GPIO none; final CCR1–4 (0, 0, 0, 0)
+  0x43: +21:44>43; no direct GPIO write
+    120 synthetic iterations: high GPIO none; final CCR1–4 (0, 0, 0, 0)
+  0x15: +21:44>15; no direct GPIO write
+    120 synthetic iterations: high GPIO none; final CCR1–4 (0, 0, 0, 0)
+  0x46: +21:44>46, +52:00>02; no direct GPIO write
+    120 synthetic iterations: high GPIO none; final CCR1–4 (0, 0, 0, 0)
+  0x44: +2f:02>01, +30:02>01; no direct GPIO write
+    120 synthetic iterations: high GPIO none; final CCR1–4 (0, 0, 0, 0)
+  0x45: +20:01>00; PA4=0, PA5=0, PA6=0, PA7=0, PA9=0, PA10=0, PA12=0, PA15=0, PB3=0, PB4=0, PB5=0, PB6=0, PB7=0, PB8=0, PF1=0, PF2=0, PF4=0
+    120 synthetic iterations: high GPIO none; final CCR1–4 (0, 0, 0, 0)
+  0x07: +52:00>01, +eb:01>03; no direct GPIO write
+    120 synthetic iterations: high GPIO none; final CCR1–4 (0, 0, 0, 0)
+  0x16: +52:00>01, +79:01>03; no direct GPIO write
+    120 synthetic iterations: high GPIO none; final CCR1–4 (0, 0, 0, 0)
+  0x47: +52:00>01, +d8:01>03; no direct GPIO write
+    120 synthetic iterations: high GPIO none; final CCR1–4 (0, 0, 0, 0)
+  0x19: +52:00>01, +b2:01>03; no direct GPIO write
+    120 synthetic iterations: high GPIO none; final CCR1–4 (0, 0, 0, 0)
+  0x0c: +52:00>01, +9f:01>03; no direct GPIO write
+    120 synthetic iterations: high GPIO none; final CCR1–4 (0, 0, 0, 0)
+  0x5e: no other SRAM changes; no direct GPIO write
+    120 synthetic iterations: high GPIO none; final CCR1–4 (0, 0, 0, 0)
+  0x0d: +2c:00>02, +2f:02>03, +30:02>03; no direct GPIO write
+    120 synthetic iterations: high GPIO none; final CCR1–4 (0, 0, 0, 0)
+  0x42: +2c:00>02, +2f:02>01, +30:02>01; no direct GPIO write
+    120 synthetic iterations: high GPIO none; final CCR1–4 (0, 0, 0, 0)

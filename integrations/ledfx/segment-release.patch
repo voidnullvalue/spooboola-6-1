@@ -1,0 +1,189 @@
+--- a/ledfx/devices/__init__.py
++++ b/ledfx/devices/__init__.py
+@@ -59,6 +59,11 @@
+                     default="mdi:led-strip",
+                 ): str,
+                 vol.Optional(
++                    "send_black_on_segment_release",
++                    description="Immediately send black for released virtual pixels",
++                    default=False,
++                ): bool,
++                vol.Optional(
+                     "center_offset",
+                     description="Number of pixels from the perceived center of the device",
+                     default=0,
+@@ -89,6 +94,7 @@
+         self._device_type = ""
+         self._online = True
+         self.lock = threading.Lock()
++        self._frame_lock = threading.Lock()
+         self._built_settings = self._output_settings()
+ 
+     def __del__(self):
+@@ -129,7 +135,9 @@
+ 
+             for virtual_id in self._ledfx.virtuals:
+                 virtual = self._ledfx.virtuals.get(virtual_id)
+-                if virtual.is_device == self.id:
++                if virtual.is_device == self.id and not self._config.get(
++                    "send_black_on_segment_release", False
++                ):
+                     segments = [[self.id, 0, self.pixel_count - 1, False]]
+                     virtual.update_segments(segments)
+                     virtual.invalidate_cached_props()
+@@ -160,6 +168,10 @@
+         return self._online
+ 
+     def update_pixels(self, virtual_id, data):
++        with self._frame_lock:
++            self._update_pixels(virtual_id, data)
++
++    def _update_pixels(self, virtual_id, data):
+         # update each segment from this virtual
+         if not self._active:
+             _LOGGER.warning("Cannot update pixels of inactive device %s", self.name)
+@@ -261,16 +273,10 @@
+         Returns the first virtual that has the highest refresh rate of all virtuals
+         associated with this device
+         """
+-        if not any(virtual.active for virtual in self._virtuals_objs):
+-            return None
+-
+-        refresh_rate = max(
+-            virtual.refresh_rate for virtual in self._virtuals_objs if virtual.active
+-        )
+-        return next(
+-            virtual
+-            for virtual in self._virtuals_objs
+-            if virtual.refresh_rate == refresh_rate
++        return max(
++            (virtual for virtual in self._virtuals_objs if virtual.active),
++            key=lambda virtual: virtual.refresh_rate,
++            default=None,
+         )
+ 
+     @cached_property
+@@ -305,42 +311,44 @@
+             segments: List of (start_pixel, end_pixel) tuples
+             force: If True, deactivate overlapping virtuals
+         """
+-        # Streaming mode only applies to device's own virtual vs external virtuals
+-        # Multiple external virtuals can coexist if they don't overlap (checked later)
+-
+-        # If the device's own virtual is activating, deactivate all external virtuals
+-        # streaming to this device (exit streaming mode)
+-        if virtual_id == self.id:
+-            external_virtuals = set()
+-            for _virtual_id, _, _ in self._segments:
+-                if _virtual_id != self.id:
+-                    external_virtuals.add(_virtual_id)
+-
+-            if external_virtuals:
+-                _LOGGER.info(
+-                    "Device %s: Device virtual '%s' activating - deactivating external virtuals: %s",
+-                    self.id,
+-                    self.id,
+-                    external_virtuals,
+-                )
+-                for _virtual_id in external_virtuals:
+-                    external_virtual = self._ledfx.virtuals.get(_virtual_id)
+-                    if external_virtual and external_virtual.active:
+-                        external_virtual.deactivate()
+-
+-        # If a non-device virtual is adding segments to this device,
+-        # deactivate the device's own virtual to enter streaming mode
+-        # (but allow multiple external virtuals - overlap check below will handle conflicts)
+-        elif virtual_id != self.id:
+-            device_virtual = self._ledfx.virtuals.get(self.id)
+-            if device_virtual and device_virtual.active:
+-                _LOGGER.info(
+-                    "Device %s: Deactivating device virtual '%s' as external virtual '%s' is streaming",
+-                    self.id,
+-                    self.id,
+-                    virtual_id,
+-                )
+-                device_virtual.deactivate()
++        # Independent segments use the range conflict check below.
++        if not self._config.get("send_black_on_segment_release", False):
++            # Streaming mode only applies to device's own virtual vs external virtuals
++            # Multiple external virtuals can coexist if they don't overlap (checked later)
++
++            # If the device's own virtual is activating, deactivate all external virtuals
++            # streaming to this device (exit streaming mode)
++            if virtual_id == self.id:
++                external_virtuals = set()
++                for _virtual_id, _, _ in self._segments:
++                    if _virtual_id != self.id:
++                        external_virtuals.add(_virtual_id)
++
++                if external_virtuals:
++                    _LOGGER.info(
++                        "Device %s: Device virtual '%s' activating - deactivating external virtuals: %s",
++                        self.id,
++                        self.id,
++                        external_virtuals,
++                    )
++                    for _virtual_id in external_virtuals:
++                        external_virtual = self._ledfx.virtuals.get(_virtual_id)
++                        if external_virtual and external_virtual.active:
++                            external_virtual.deactivate()
++
++            # If a non-device virtual is adding segments to this device,
++            # deactivate the device's own virtual to enter streaming mode
++            # (but allow multiple external virtuals - overlap check below will handle conflicts)
++            elif virtual_id != self.id:
++                device_virtual = self._ledfx.virtuals.get(self.id)
++                if device_virtual and device_virtual.active:
++                    _LOGGER.info(
++                        "Device %s: Deactivating device virtual '%s' as external virtual '%s' is streaming",
++                        self.id,
++                        self.id,
++                        virtual_id,
++                    )
++                    device_virtual.deactivate()
+ 
+         # Efficient overlap detection using sorted intervals
+         overlapping_virtuals = set()
+@@ -436,22 +444,29 @@
+             self.invalidate_cached_props()
+ 
+     def clear_virtual_segments(self, virtual_id):
+-        new_segments = []
+-        for segment in self._segments:
+-            if segment[0] != virtual_id:
+-                new_segments.append(segment)
+-            else:
+-                if self._pixels is not None and self._ledfx.config.get(
+-                    "flush_on_deactivate", False
+-                ):
+-                    # A scalar fill: the buffer may already be resized to a
+-                    # pixel count the old segment no longer fits.
+-                    self._pixels[segment[1] : segment[2] + 1] = 0
+-        self._segments = new_segments
++        with self._frame_lock:
++            released = [s for s in self._segments if s[0] == virtual_id]
++            if not released:
++                return
+ 
+-        if self.priority_virtual and virtual_id == self.priority_virtual.id:
++            self._segments = [s for s in self._segments if s[0] != virtual_id]
+             self.invalidate_cached_props()
+ 
++            send_black = self._config.get("send_black_on_segment_release", False)
++            if self._pixels is None or not (
++                send_black or self._ledfx.config.get("flush_on_deactivate", False)
++            ):
++                return
++
++            for _, start, end in released:
++                # Scalar fill also handles a segment extending past a resized buffer.
++                self._pixels[start : end + 1] = 0
++
++            if send_black and self._active:
++                frame = self.assemble_frame()
++                self.flush(frame)
++                self._ledfx.events.fire_event(DeviceUpdateEvent(self.id, frame))
++
+     def clear_segments(self):
+         self._segments = []
+         self.invalidate_cached_props()

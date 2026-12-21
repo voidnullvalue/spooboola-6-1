@@ -1,0 +1,906 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SPOOBOOLA Party Light</title>
+<style>
+:root{color-scheme:dark;--bg:#12131a;--card:#1c1e29;--line:#303447;--text:#eef1ff;--muted:#a3aac4;--accent:#7b6cff;--accent2:#22c7a9;--bad:#ff6b6b;--warn:#ffc857}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#171925f2;backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:12px 18px}
+h1{font-size:20px;margin:0 0 8px;letter-spacing:.04em}h2{font-size:16px;margin:0 0 10px}h3{font-size:14px;margin:12px 0 6px;color:var(--muted)}
+main{max-width:1440px;margin:0 auto;padding:16px;display:grid;gap:16px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}.pill{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--muted)}
+.pill.ok{color:#a8ffe6;border-color:#1f7b69}.pill.bad{color:#ffc0c0;border-color:#8b3535}.pill.warn{color:#ffe2a8;border-color:#7d6322}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.spread{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.muted{color:var(--muted);font-size:13px}.small{font-size:12px}.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+button,select,input{font:inherit;color:var(--text)}button{cursor:pointer;background:#2a2e42;border:1px solid #3a3f59;border-radius:7px;padding:6px 11px}
+button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:#4e42c8;border-color:#6a5ce0}button.bad{background:#5a2b2b;border-color:#8b3535}button.good{background:#1c5148;border-color:#2a8071}
+input[type=text],input[type=password],input[type=number],select{background:#11131c;border:1px solid #353a50;border-radius:7px;padding:6px 8px;min-width:0}
+input[type=range]{accent-color:var(--accent);width:100%}input:focus,select:focus,button:focus{outline:2px solid #7b6cff88;outline-offset:1px}
+label{font-size:13px;color:var(--muted)}
+.banner{border-radius:9px;padding:10px 12px;border:1px solid #8b3535;background:#3a1d1d;color:#ffd0d0}.banner.hidden{display:none}
+.channels{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.channel{background:#161823;border:1px solid #2e3247;border-radius:9px;padding:9px}
+.channel.unavailable{opacity:.55}.ch-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.badge{font-size:11px;color:var(--muted)}.channel.unavailable .badge{color:var(--warn)}
+.name-row{display:flex;gap:6px;margin-bottom:7px}.name-row input{flex:1;width:80px}.ch-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:2px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px}
+.group,.preset{border:1px solid #2e3247;border-radius:8px;padding:9px;margin-bottom:8px;background:#161823}
+.group-top,.preset-top{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+.group-top input[type=text],.preset-top input[type=text]{padding:5px 7px}.group-name{width:120px}.group-mask{width:92px}.preset-name{width:120px}.preset-duties{flex:1;min-width:260px}
+.group-apply{display:flex;align-items:center;gap:8px;margin-top:6px}.group-apply input[type=range]{flex:1}.group-pct{width:44px;text-align:right;font-size:12px;color:var(--muted)}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.field{display:flex;flex-direction:column;gap:4px}.field input[type=text],.field input[type=password],.field input[type=number],.field select{width:100%}
+.checks{display:flex;flex-wrap:wrap;gap:14px;align-items:center}.checks label{display:flex;gap:5px;align-items:center;color:var(--text)}
+.toast{position:fixed;right:14px;bottom:14px;z-index:20;max-width:min(460px,calc(100vw - 28px));padding:10px 13px;border-radius:9px;background:#203a35;border:1px solid #2a8071;box-shadow:0 8px 30px #0008;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}
+.toast.show{opacity:1;transform:none}.toast.error{background:#422020;border-color:#8b3535}
+progress{width:220px;height:14px}section h2 .small{font-weight:400}
+hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>SPOOBOOLA Party Light</h1>
+  <div class="pills">
+    <span class="pill" id="pillMode">Mode: ...</span>
+    <span class="pill" id="pillTarget">Target: ...</span>
+    <span class="pill" id="pillWifi">WiFi: ...</span>
+    <span class="pill" id="pillMqtt">MQTT: ...</span>
+  </div>
+</header>
+<main>
+  <div id="offlineBanner" class="banner hidden">Target is offline; channel, group, preset, and effect actions will fail until the link returns.</div>
+
+  <section class="card">
+    <div class="spread">
+      <div>
+        <h2>Boot mode</h2>
+        <div class="muted small">Programmer mode serves CMSIS-DAP on TCP port 4441. Controller mode runs the light web UI, effects, and MQTT bridge. Switching to programmer asks the target to return to SWD first.</div>
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="modeReboot" checked> Reboot after saving</label>
+        <button id="modeProgrammer" class="bad">Switch to Programmer</button>
+        <button id="modeController" class="good">Switch to Controller</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="spread">
+      <div>
+        <h2>Channels</h2>
+        <div class="muted small" id="targetInfo">Waiting for target state...</div>
+      </div>
+      <div class="row"><button id="allOff">All Off</button>
+        <button id="emergencyStop" class="bad">Emergency Stop</button>
+        <button id="clearEmergency" class="hidden">Clear Stop</button></div>
+    </div>
+    <hr>
+    <div id="channelsGrid" class="channels"></div>
+  </section>
+
+  <section class="card">
+    <details id="ddpPanel">
+      <summary><strong>LEDFx / DDP</strong> <span id="ddpSummary" class="muted small"></span></summary>
+      <div class="row" style="margin-top:12px">
+        <span class="mono" id="ddpEndpoint"></span>
+        <button id="ddpRelease">Release DDP</button><button id="ddpResume">Allow DDP</button>
+      </div>
+      <p id="ddpStatus" class="small muted" aria-live="polite"></p>
+      <canvas id="ddpPreview" width="512" height="18" style="width:100%;max-width:512px" aria-label="Virtual RGB pixels"></canvas>
+      <div class="row">
+        <label>Test pixel <input id="ddpTestIndex" type="number" value="1" min="1" max="512" style="width:5em"></label>
+        <label>Color <input id="ddpTestColor" type="color" value="#200000"></label>
+        <button id="ddpTest">Test for 0.7 s</button>
+      </div>
+      <form id="ddpForm">
+        <h3>Stream</h3><div id="ddpSettingsEditor" class="formgrid"></div>
+        <h3>Pixel mappings</h3><div id="ddpMappingsEditor"></div>
+        <h3>Motor automation</h3><div id="ddpMotorsEditor"></div>
+        <h3>Fan policy</h3>
+        <label>Cooling <select disabled><option>Always on at 100% (target enforced)</option></select></label>
+        <p class="small muted">The CIU32L030 keeps the fan on through stream loss and emergency stop.</p>
+        <div class="row">
+          <button id="ddpSave" type="submit" class="primary">Save DDP settings</button>
+          <button id="ddpExport" type="button">Export</button>
+          <button id="ddpImport" type="button">Import</button>
+          <input id="ddpFile" type="file" accept="application/json,.json" hidden>
+        </div>
+      </form>
+      <details style="margin-top:12px">
+        <summary>Independent laser controls</summary>
+        <p class="small muted">Excluded from DDP and ordinary channel commands. Arming expires after five seconds and permits one bounded command.</p>
+        <div class="row">
+          <label>Output <select id="laserOutput"></select></label>
+          <label>Duty <input id="laserDuty" type="number" min="1" max="1000" value="100"></label>
+          <label>Milliseconds <input id="laserTime" type="number" min="1" max="1000" value="100"></label>
+          <button id="laserArm">Arm for 5 s</button><button id="laserPulse">Pulse armed output</button>
+        </div>
+      </details>
+    </details>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Effect</h2>
+      <div class="formgrid">
+        <div class="field"><label for="effectType">Type</label>
+          <select id="effectType">
+            <option value="off">Off</option>
+            <option value="solid">Solid</option>
+            <option value="breathe">Breathe</option>
+            <option value="strobe">Strobe</option>
+            <option value="chase">Chase</option>
+            <option value="alternate">Alternate</option>
+          </select>
+        </div>
+        <div class="field"><label for="effectMask">Mask (decimal or 0x hex; blank = all available)</label>
+          <input id="effectMask" type="text" placeholder="e.g. 0x3FFFFF" spellcheck="false">
+        </div>
+        <div class="field"><label for="effectLevel">Level: <span id="effectLevelLabel">100%</span></label>
+          <input id="effectLevel" type="range" min="0" max="1000" step="1" value="1000">
+        </div>
+        <div class="field"><label for="effectPeriod">Period (ms, 100-60000)</label>
+          <input id="effectPeriod" type="number" min="100" max="60000" step="100" value="1000">
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="effectApply" class="primary">Apply effect</button>
+        <button id="effectOff">Effect off</button>
+      </div>
+      <div class="muted small" id="effectStatus" style="margin-top:9px">No effect active.</div>
+    </section>
+
+    <section class="card">
+      <h2>Groups</h2>
+      <div class="muted small">Masks are 22-bit channel selections (bit 0 = channel 1). Group duty writes the same duty to every masked channel.</div>
+      <hr>
+      <div id="groupsList"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="spread"><div><h2>Procedural Effects</h2><div class="muted small">Standalone renderer; activating an effect releases external DDP ownership. Fixture pixels are translated through the saved DDP mappings.</div></div><div id="proceduralStatus" class="muted small">Idle</div></div>
+    <div class="formgrid" style="margin-top:10px">
+      <div class="field"><label>Library<select id="procEffect">
+        <option value="1">Abyss</option><option value="2">Reactor</option><option value="3">Cyberpunk</option><option value="4">Inferno</option><option value="5">Glacier</option><option value="6">Black Mass</option><option value="7">Hyperspace</option><option value="8">Acid Trip</option><option value="9">Christmas</option><option value="10">Nebula</option><option value="11">Thunderstorm</option><option value="12">Miami Vice</option><option value="13">Aurora</option><option value="14">Ocean</option><option value="15">Lava</option><option value="16">Polyrhythm</option><option value="17">Orbital</option><option value="18">Pendulum</option><option value="19">Living Machine</option><option value="20">Call and Response</option><option value="21">Entropy</option><option value="22">Heartbeat</option><option value="23">Eclipse</option><option value="24">Disco Classic</option><option value="25">Procedural Fire</option><optgroup label="Audio reactive"><option value="26">Bassquake</option><option value="27">Deathpact</option><option value="28">Frequency Split</option><option value="29">Drop Detector</option><option value="30">Industrial</option><option value="31">Synthwave</option><option value="32">Ambient Reactive</option><option value="33">Disco Classic</option><option value="34">Audio Fire</option></optgroup>
+      </select></label></div>
+      <div class="field"><label>Mode<select id="procMode"><option value="1">Autonomous effect</option><option value="2">Onboard audio reactive</option></select></label></div>
+      <div class="field"><label>Brightness <span id="procBrightnessLabel"></span><input id="procBrightness" type="range" min="0" max="1000" value="850"></label></div>
+      <div class="field"><label>Speed<input id="procSpeed" type="range" min="0" max="1000" value="500"></label></div>
+      <div class="field"><label>Auto-cycle seconds (0 disables)<input id="procCycle" type="number" min="0" max="3600" value="0"></label></div>
+      <div class="field"><label>Fixture mask (hex)<input id="procFixtures" value="0xffff"></label></div>
+    </div>
+    <details style="margin-top:10px"><summary>Fire, palette and audio parameters</summary><div class="formgrid" style="margin-top:10px">
+      <div class="field"><label>Fire preset<select id="firePreset"><option value="0">Candle</option><option value="1">Fireplace</option><option value="2">Campfire</option><option value="3">Bonfire</option><option value="4">Wildfire</option><option value="5">Hellfire</option></select></label></div>
+      <div class="field"><label>Fuel<input id="fireFuel" type="range" min="0" max="1000" value="650"></label></div><div class="field"><label>Cooling<input id="fireCooling" type="range" min="0" max="1000" value="350"></label></div><div class="field"><label>Turbulence<input id="fireTurbulence" type="range" min="0" max="1000" value="550"></label></div><div class="field"><label>Wind<input id="fireWind" type="range" min="0" max="1000" value="250"></label></div><div class="field"><label>Sparks<input id="fireSpark" type="range" min="0" max="1000" value="260"></label></div><div class="field"><label>Flame intensity<input id="fireFlame" type="range" min="0" max="1000" value="850"></label></div><div class="field"><label>Movement<input id="fireMovement" type="range" min="0" max="1000" value="500"></label></div><div class="field"><label>Color temperature<input id="fireTemp" type="range" min="0" max="1000" value="700"></label></div>
+      <div class="field"><label>Palette (five RRGGBB values)<input id="procPalette" value="03051a,124e89,00d5ff,a500ff,ffffff"></label></div>
+    </div></details>
+    <div class="row" style="margin-top:10px"><button id="procActivate" class="primary">Activate</button><button id="procRandom">Random</button><button id="procOff">Off</button><button id="procExport">Export config</button></div>
+    <hr><h3>Microphone diagnostics</h3>
+    <div class="formgrid"><div class="field"><label><input id="audioEnabled" type="checkbox"> Enable microphone input</label></div><div class="field"><label>Source<select id="audioSource"><option value="factory">Original PA11 sound gate</option><option value="disabled">Disabled</option><option value="adc">Verified external ADC1 GPIO</option></select></label></div><div class="field"><label>ADC GPIO (only for external ADC source)<input id="audioGpio" type="number" min="0" max="21" value="0"></label></div><div class="field"><label>Sensitivity<input id="audioSensitivity" type="range" min="0" max="1000" value="600"></label></div><div class="field"><label>Attack<input id="audioAttack" type="range" min="0" max="1000" value="700"></label></div><div class="field"><label>Decay<input id="audioDecay" type="range" min="0" max="1000" value="350"></label></div></div>
+    <div class="row" style="margin-top:10px"><button id="audioSave">Save microphone settings</button></div><div id="audioStatus" class="muted small">Original PA11 gate is available after its target firmware update.</div>
+  </section>
+
+  <section class="card">
+    <h2>Presets</h2>
+    <div class="muted small">Each preset has 22 comma-separated duties from 0 to 1000 (0 = off, 1000 = full). Empty presets cannot be applied.</div>
+    <hr>
+    <div id="presetsList"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>MQTT settings</h2>
+      <div class="formgrid">
+        <div class="field"><label for="mqttHost">Broker host</label><input id="mqttHost" type="text" spellcheck="false" placeholder="192.168.1.10"></div>
+        <div class="field"><label for="mqttPort">Port</label><input id="mqttPort" type="number" min="1" max="65535" value="1883"></div>
+        <div class="field"><label for="mqttUsername">Username</label><input id="mqttUsername" type="text" autocomplete="off" spellcheck="false"></div>
+        <div class="field"><label for="mqttPassword">Password (blank keeps saved password)</label><input id="mqttPassword" type="password" autocomplete="new-password"></div>
+        <div class="field"><label for="mqttPrefix">Topic prefix</label><input id="mqttPrefix" type="text" spellcheck="false" placeholder="spoo"></div>
+      </div>
+      <div class="checks" style="margin-top:10px">
+        <label><input type="checkbox" id="mqttEnabled"> Enable MQTT</label>
+        <label><input type="checkbox" id="mqttClearPassword"> Clear saved password</label>
+        <button id="mqttSave" class="primary">Save MQTT</button>
+        <span class="muted small" id="mqttPasswordState"></span>
+      </div>
+      <div class="muted small" style="margin-top:8px">Plain TCP port 1883. Prefix must not contain '#' or '+'. Retained command messages are ignored.</div>
+    </section>
+
+    <section class="card">
+      <h2>WiFi settings</h2>
+      <div class="formgrid">
+        <div class="field"><label for="wifiSsid">SSID (blank clears saved credentials)</label><input id="wifiSsid" type="text" maxlength="31" autocomplete="off" spellcheck="false"></div>
+        <div class="field"><label for="wifiPassword">Password</label><input id="wifiPassword" type="password" maxlength="63" autocomplete="new-password"></div>
+        <div class="field"><label for="wifiAuth">Authentication</label>
+          <select id="wifiAuth"><option value="wpa2">WPA2-PSK</option><option value="wpa3">WPA3-PSK</option><option value="wpa">WPA-PSK</option><option value="wep">WEP</option><option value="open">Open</option></select>
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px"><button id="wifiSave" class="primary">Save WiFi</button><span class="muted small">Takes effect after reboot.</span></div>
+      <div class="muted small" style="margin-top:8px" id="wifiInfo"></div>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Firmware OTA</h2>
+      <div class="muted small">Uploads an ESP32-C3 application .bin into the inactive OTA slot and marks it as the next boot partition. Reboot manually after a successful upload.</div>
+      <div class="row" style="margin-top:10px">
+        <input id="otaFile" type="file" accept=".bin,application/octet-stream">
+        <button id="otaUpload" class="primary">Upload firmware</button>
+        <progress id="otaProgress" max="100" value="0"></progress>
+        <span class="muted small" id="otaStatus"></span>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Device</h2>
+      <p class="muted small" id="firmwareInfo"></p>
+      <div class="row"><button id="rebootBtn" class="bad">Reboot device</button><span class="muted small">Use after a firmware upload or configuration change.</span></div>
+    </section>
+  </div>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+const CHANNELS = 22, GROUPS = 8, PRESETS = 8, MASK_MAX = (1 << CHANNELS) - 1;
+const $ = id => document.getElementById(id);
+const channelRows = [], groupRows = [], presetRows = [];
+let currentState = null, refreshing = false;
+let mqttDirty = false, wifiDirty = false;
+
+let ddpInfo = null, ddpDraft = null, ddpLoading = false;
+const ddpSettingsSpec = {
+  enabled: ['Enable DDP', ['Off','On']], port: ['UDP port', 1, 65535],
+  pixels: ['Virtual pixel count', 1, 512], fps: ['Output FPS', 1, 60],
+  timeout: ['Timeout (ms)', 200, 10000], fallback: ['On timeout', ['Lights off','Hold light frame','Restore prior light levels']],
+  manual_override: ['Manual override', ['DDP priority','Manual may take over individual outputs']],
+  destination: ['Destination ID', 1, 245]
+};
+const ddpMapSpec = [
+  ['Enabled',['Off','On']], ['Type',['Unassigned','RGB','RGBW','RGBA','RGBWA','Monochrome','Individual component']],
+  ['Virtual pixel',0,511,1], ['Master brightness (‰)',0,1000], ['Gamma × 100',50,400],
+  ['White extraction (‰)',0,1000], ['Amber extraction (‰)',0,1000],
+  ['Mono / component source',['Red','Green','Blue','Luminance']]
+];
+const ddpMotorSpec = [
+  ['Physical motor'], ['Mode',['Disabled','Fixed while DDP is active','Fixed while associated light is active',
+    'Associated pixel luminance','Smoothed stream intensity','Manual (HTTP/MQTT)']],
+  ['Associated pixel',0,511,1], ['Fixed duty',0,1000], ['Running minimum',0,1000], ['Maximum',0,1000],
+  ['Smoothing (ms)',0,5000], ['Acceleration (ms)',0,10000], ['Deceleration (ms)',0,10000],
+  ['Startup boost duty',0,1000], ['Boost (ms)',0,5000], ['Stop delay (ms)',0,10000]
+];
+
+function ddpField(parent, spec, value, change) {
+  const [title, kind, max, displayOffset=0] = spec;
+  const label = document.createElement('label');
+  label.className = 'field';
+  label.append(title);
+  let input;
+  if (Array.isArray(kind)) {
+    input = document.createElement('select');
+    kind.forEach((option, i) => {
+      const [id, text] = Array.isArray(option) ? option : [i, option];
+      input.append(new Option(text, id));
+    });
+  } else {
+    input = document.createElement('input');
+    if (kind === 'text') {
+      input.maxLength = 31;
+    } else {
+      input.type = 'number';
+      input.min = kind + displayOffset;
+      input.max = max + displayOffset;
+      input.required = true;
+    }
+  }
+  input.value = kind === 'text' ? value : value + displayOffset;
+  input.addEventListener('change', () => change(kind === 'text' ? input.value : Number(input.value) - displayOffset));
+  label.append(input);
+  parent.append(label);
+}
+function ddpOutputs(mask) {
+  return [[255,'Unassigned'], ...(currentState?.channels || []).filter(c => mask & (1 << c.id))
+    .map(c => [c.id, 'CH ' + (c.id + 1) + ' · ' + c.name])];
+}
+function ddpRender() {
+  const c = ddpDraft;
+  const editor = $('ddpSettingsEditor');
+  editor.replaceChildren();
+  Object.entries(ddpSettingsSpec).forEach(([key,spec]) => ddpField(editor,spec,c[key],v=>c[key]=v));
+  const maps = $('ddpMappingsEditor');
+  maps.replaceChildren();
+  const outputs = ddpOutputs(ddpInfo.light_mask | ddpInfo.laser_mask);
+  c.maps.forEach((m, i) => {
+    const d = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = m.name || 'Mapping ' + (i + 1);
+    d.append(summary);
+    const row = document.createElement('div');
+    row.className = 'formgrid';
+    ddpField(row,['Name','text'],m.name,v=>{m.name=v;summary.textContent=v || 'Mapping '+(i+1);});
+    ddpMapSpec.forEach((spec,j) => ddpField(row,spec,m.values[j],v=>m.values[j]=v));
+    d.append(row);
+    const components = ['Red / mono','Green','Blue','White','Amber'];
+    components.forEach((name,j) => {
+      const outputsRow = document.createElement('div');
+      outputsRow.className = 'formgrid';
+      ddpField(outputsRow,[name+' output',outputs],m.output[j],v=>m.output[j]=v);
+      ddpField(outputsRow,['Limit (‰)',0,1000],m.limit[j],v=>m.limit[j]=v);
+      ddpField(outputsRow,['Color correction (‰)',0,2000],m.gain[j],v=>m.gain[j]=v);
+      ddpField(outputsRow,['Inversion',['Normal','Inverted']],(m.values[8]>>j)&1,
+        v=>m.values[8]=(m.values[8]&~(1<<j))|(v<<j));
+      d.append(outputsRow);
+    });
+    maps.append(d);
+  });
+  const motors = $('ddpMotorsEditor');
+  motors.replaceChildren();
+  const motorOptions = ddpOutputs(ddpInfo.motor_mask);
+  c.motors.forEach((m,i) => {
+    const d = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = motorOptions.find(([id])=>id===m[0])?.[1] || 'Motor ' + (i+1);
+    d.append(summary);
+    const fields = document.createElement('div');
+    fields.className = 'formgrid';
+    ddpMotorSpec.forEach((spec,j) => ddpField(fields,j===0?[spec[0],motorOptions]:spec,m[j],v=>m[j]=v));
+    d.append(fields);
+    motors.append(d);
+  });
+  $('laserOutput').replaceChildren(...ddpOutputs(ddpInfo.laser_mask).slice(1).map(([id,label])=>new Option(label,id)));
+}
+function ddpFormData(c) {
+  const data = {version:c.version};
+  Object.keys(ddpSettingsSpec).forEach(k=>data[k]=c[k]);
+  c.maps.forEach((m,i)=>{
+    data['name'+i]=m.name;
+    data['map'+i]=[...m.values,...m.output,...m.limit,...m.gain].join(',');
+  });
+  c.motors.forEach((m,i)=>data['motor'+i]=m.join(','));
+  return data;
+}
+async function ddpRefresh(force = false) {
+  if (ddpLoading) return;
+  ddpLoading = true;
+  try {
+    ddpInfo = await request('/api/ddp');
+    if (currentState && (force || !ddpDraft)) {
+      ddpDraft = structuredClone(ddpInfo.config);
+      ddpRender();
+    }
+    const {config:c,status:s} = ddpInfo;
+    $('ddpSummary').textContent = !c.enabled ? 'Disabled' : s.active ? 'Streaming' : s.listening ? 'Listening' : 'Port unavailable';
+    $('ddpEndpoint').textContent = 'LedFx DDP · ' + (currentState?.wifi?.ip || location.hostname) + ':' + c.port +
+      ' · ' + c.pixels + ' pixels · destination ' + c.destination;
+    $('ddpTestIndex').max = c.pixels;
+    $('ddpTest').disabled = s.active || s.emergency || s.released;
+    $('ddpStatus').textContent = 'Incoming ' + s.incoming_fps + ' FPS · UART updates ' + s.applied_fps +
+      ' FPS · ' + s.packets + ' packets · ' + s.errors + ' errors · ' + s.coalesced +
+      ' coalesced · ' + (s.age_ms < 0 ? 'no packets yet' : s.age_ms + ' ms since last packet') +
+      ' · DDP owns ' + (fmtMask(s.owned) || 'none') + ' · manual overrides ' + (fmtMask(s.overridden) || 'none') +
+      (s.released ? ' · released' : '') + (s.emergency ? ' · emergency stop' : '');
+    $('clearEmergency').classList.toggle('hidden',!s.emergency);
+    const canvas = $('ddpPreview');
+    canvas.width = c.pixels;
+    const ctx = canvas.getContext('2d');
+    for (let i=0; i<c.pixels; i++) {
+      ctx.fillStyle = '#' + s.preview.slice(i*6, i*6+6);
+      ctx.fillRect(i,0,1,canvas.height);
+    }
+  } catch (err) {
+    $('ddpStatus').textContent = err.message;
+  } finally {
+    ddpLoading = false;
+  }
+}
+async function ddpAction(action, fields = {}) {
+  const r = await runAction(action, () => api('/api/ddp/action', {action,...fields}));
+  await ddpRefresh();
+  return r;
+}
+$('ddpForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (ddpDraft && await runAction('Save DDP',()=>api('/api/ddp',ddpFormData(ddpDraft)))) {
+    notify('DDP settings saved');
+    ddpDraft = null;
+    await ddpRefresh(true);
+  }
+});
+$('ddpPanel').addEventListener('toggle',()=>{ if ($('ddpPanel').open) ddpRefresh(); });
+$('ddpRelease').onclick=()=>ddpAction('release');
+$('ddpResume').onclick=()=>ddpAction('resume');
+$('emergencyStop').onclick=()=>ddpAction('emergency');
+$('clearEmergency').onclick=()=>ddpAction('clear_emergency');
+$('ddpTest').onclick=()=>ddpAction('test',{pixel:Number($('ddpTestIndex').value)-1,
+  rgb:$('ddpTestColor').value.slice(1).match(/../g).map(x=>parseInt(x,16)).join(',')});
+$('ddpExport').onclick=()=>{
+  if (!ddpDraft) return;
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(ddpDraft,null,2)],{type:'application/json'}));
+  link.download='spooboola-ddp.json';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+$('ddpImport').onclick=()=>$('ddpFile').click();
+$('ddpFile').onchange=async e=>{
+  try {
+    const file=e.target.files[0];
+    if (!file || file.size>16000) throw new Error('Invalid configuration file size');
+    const c=JSON.parse(await file.text());
+    if ((c.version!==1 && c.version!==2) || c.maps?.length!==16 || c.motors?.length!==4 ||
+        c.maps.some(m=>typeof m.name!=='string'||m.values?.length!==9||m.output?.length!==5||
+                  m.limit?.length!==5||m.gain?.length!==5) || c.motors.some(m=>m.length!==12))
+      throw new Error('Invalid configuration format');
+    const result=await runAction('Import DDP',()=>api('/api/ddp',ddpFormData(c)));
+    if (result) { ddpDraft = null; await ddpRefresh(true); }
+  } catch(err) { notify(err.message,true); }
+  e.target.value='';
+};
+$('laserArm').onclick=async ()=>{
+  if (confirm('Arm one bounded laser command?') &&
+      await runAction('Arm laser',()=>api('/api/laser',{action:'arm'})))
+    notify('Armed for five seconds');
+};
+$('laserPulse').onclick=()=>runAction('Laser pulse',()=>api('/api/laser',{action:'pulse',
+  channel:$('laserOutput').value,duty:$('laserDuty').value,ms:$('laserTime').value}));
+setInterval(()=>{ if ($('ddpPanel').open || !ddpInfo) ddpRefresh(); },1000);
+
+const effectNames = {0:'off',1:'solid',2:'breathe',3:'strobe',4:'chase',5:'alternate'};
+
+function esc(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, c => (
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]
+  ));
+}
+function pct(duty) {
+  const p = duty / 10;
+  return (Math.round(p * 10) / 10) + '%';
+}
+function fmtMask(mask) {
+  return mask ? '0x' + (mask >>> 0).toString(16).toUpperCase().padStart(5, '0') : '';
+}
+function parseMask(text) {
+  const t = String(text || '').trim();
+  if (!/^(0x[0-9a-f]+|\d+)$/i.test(t)) throw new Error('Mask must be a decimal or 0x-prefixed number');
+  const n = Number(t);
+  if (!Number.isInteger(n) || n < 1 || n > MASK_MAX) throw new Error('Mask must select at least one channel within 22 bits');
+  return n;
+}
+function parsePresetDuties(text) {
+  const parts = String(text || '').split(',').map(s => s.trim());
+  if (parts.length !== CHANNELS) throw new Error('Preset needs exactly 22 comma-separated duties');
+  return parts.map(p => {
+    if (!/^\d+$/.test(p)) throw new Error('Preset duties must be integers from 0 to 1000');
+    const n = Number(p);
+    if (n < 0 || n > 1000) throw new Error('Preset duties must be from 0 to 1000');
+    return n;
+  });
+}
+let toastTimer = null;
+function notify(message, isError) {
+  const t = $('toast');
+  t.textContent = message;
+  t.className = 'toast show' + (isError ? ' error' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = 'toast'; }, isError ? 6000 : 3200);
+}
+async function request(path, options) {
+  const res = await fetch(path, Object.assign({cache:'no-store'}, options || {}));
+  let data = null;
+  try { data = await res.json(); } catch (_) {}
+  if (!res.ok || (data && data.ok === false)) {
+    throw new Error((data && data.error) || ('HTTP ' + res.status));
+  }
+  return data || {};
+}
+function api(path, data) {
+  const params = new URLSearchParams();
+  Object.keys(data || {}).forEach(k => {
+    if (data[k] !== undefined && data[k] !== null) params.append(k, String(data[k]));
+  });
+  return request(path, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+    body: params.toString()
+  });
+}
+async function runAction(label, fn) {
+  try {
+    const result = await fn();
+    if (result && result._message) notify(result._message);
+    return result;
+  } catch (err) {
+    notify(label + ' failed: ' + err.message, true);
+    refreshState();
+    return null;
+  }
+}
+
+function buildChannels() {
+  const grid = $('channelsGrid');
+  for (let i = 0; i < CHANNELS; i++) {
+    const node = document.createElement('div');
+    node.className = 'channel';
+    node.innerHTML =
+      '<div class="ch-head"><strong>CH ' + (i + 1) + '</strong><span class="badge">...</span></div>' +
+      '<div class="name-row"><input class="ch-name" type="text" maxlength="31" aria-label="Channel ' + (i + 1) + ' name">' +
+      '<button class="ch-rename small">Rename</button></div>' +
+      '<input class="ch-duty" type="range" min="0" max="1000" step="1" aria-label="Channel ' + (i + 1) + ' duty">' +
+      '<div class="ch-meta"><span class="ch-pct">0%</span><span class="ch-raw mono">0 / 1000</span></div>';
+    const slider = node.querySelector('.ch-duty');
+    const pctEl = node.querySelector('.ch-pct');
+    const rawEl = node.querySelector('.ch-raw');
+    const nameInput = node.querySelector('.ch-name');
+    const rename = node.querySelector('.ch-rename');
+    let nameDirty = false;
+    nameInput.addEventListener('input', () => { nameDirty = true; });
+    async function saveName() {
+      const r = await runAction('Rename', () => api('/api/channel/name', {channel:i, name:nameInput.value}));
+      if (r) { nameDirty = false; notify('Channel ' + (i + 1) + ' renamed'); }
+    }
+    rename.addEventListener('click', saveName);
+    nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') saveName(); });
+    slider.addEventListener('input', () => {
+      const duty = Number(slider.value);
+      pctEl.textContent = pct(duty);
+      rawEl.textContent = duty + ' / 1000';
+    });
+    slider.addEventListener('change', async () => {
+      const duty = Number(slider.value);
+      const r = await runAction('Set channel', () => api('/api/channel', {channel:i, duty:duty}));
+      if (r) notify('Channel ' + (i + 1) + ' set to ' + pct(duty));
+      else { slider.blur(); refreshState(); }
+    });
+    grid.appendChild(node);
+    channelRows.push({node, slider, pctEl, rawEl, nameInput, rename, badge:node.querySelector('.badge'),
+      getNameDirty:() => nameDirty, clearNameDirty:() => { nameDirty = false; }});
+  }
+}
+
+function buildGroups() {
+  const list = $('groupsList');
+  for (let i = 0; i < GROUPS; i++) {
+    const node = document.createElement('div');
+    node.className = 'group';
+    node.innerHTML =
+      '<div class="group-top"><strong>G' + (i + 1) + '</strong>' +
+      '<input class="group-name" type="text" maxlength="23" placeholder="Group name" aria-label="Group ' + (i + 1) + ' name">' +
+      '<input class="group-mask mono" type="text" placeholder="0x00000" aria-label="Group ' + (i + 1) + ' mask" spellcheck="false">' +
+      '<button class="group-save small primary">Save</button>' +
+      '<button class="group-clear small">Clear</button></div>' +
+      '<div class="group-apply"><input class="group-duty" type="range" min="0" max="1000" step="1" value="1000" aria-label="Group ' + (i + 1) + ' duty">' +
+      '<span class="group-pct">100%</span><button class="group-apply-btn small good">Set duty</button></div>';
+    const nameInput = node.querySelector('.group-name');
+    const maskInput = node.querySelector('.group-mask');
+    const duty = node.querySelector('.group-duty');
+    const pctEl = node.querySelector('.group-pct');
+    let dirty = false;
+    nameInput.addEventListener('input', () => { dirty = true; });
+    maskInput.addEventListener('input', () => { dirty = true; });
+    duty.addEventListener('input', () => { pctEl.textContent = pct(Number(duty.value)); });
+    node.querySelector('.group-save').addEventListener('click', async () => {
+      let mask;
+      try { mask = parseMask(maskInput.value); } catch (e) { notify(e.message, true); return; }
+      const r = await runAction('Save group', () => api('/api/group/config', {index:i, name:nameInput.value, mask:mask}));
+      if (r) { dirty = false; notify('Group ' + (i + 1) + ' saved'); }
+    });
+    node.querySelector('.group-clear').addEventListener('click', async () => {
+      if (!confirm('Clear group ' + (i + 1) + '?')) return;
+      const r = await runAction('Clear group', () => api('/api/group/config', {index:i, clear:1}));
+      if (r) { dirty = false; notify('Group ' + (i + 1) + ' cleared'); }
+    });
+    node.querySelector('.group-apply-btn').addEventListener('click', async () => {
+      const d = Number(duty.value);
+      const r = await runAction('Set group', () => api('/api/group', {index:i, duty:d}));
+      if (r) notify('Group ' + (i + 1) + ' set to ' + pct(d));
+    });
+    list.appendChild(node);
+    groupRows.push({node, nameInput, maskInput, duty, pctEl, getNameDirty:() => dirty,
+      clearDirty:() => { dirty = false; }});
+  }
+}
+
+function buildPresets() {
+  const list = $('presetsList');
+  for (let i = 0; i < PRESETS; i++) {
+    const node = document.createElement('div');
+    node.className = 'preset';
+    node.innerHTML =
+      '<div class="preset-top"><strong>P' + (i + 1) + '</strong>' +
+      '<input class="preset-name" type="text" maxlength="23" placeholder="Preset name" aria-label="Preset ' + (i + 1) + ' name">' +
+      '<input class="preset-duties mono" type="text" placeholder="22 comma-separated duties 0-1000" aria-label="Preset ' + (i + 1) + ' duties" spellcheck="false">' +
+      '<button class="preset-save small primary">Save</button>' +
+      '<button class="preset-apply small good">Apply</button>' +
+      '<button class="preset-clear small">Clear</button></div>';
+    const nameInput = node.querySelector('.preset-name');
+    const dutiesInput = node.querySelector('.preset-duties');
+    let dirty = false;
+    nameInput.addEventListener('input', () => { dirty = true; });
+    dutiesInput.addEventListener('input', () => { dirty = true; });
+    node.querySelector('.preset-save').addEventListener('click', async () => {
+      let duties;
+      try { duties = parsePresetDuties(dutiesInput.value); } catch (e) { notify(e.message, true); return; }
+      const r = await runAction('Save preset', () => api('/api/preset', {index:i, name:nameInput.value, duties:duties.join(',')}));
+      if (r) { dirty = false; notify('Preset ' + (i + 1) + ' saved'); }
+    });
+    node.querySelector('.preset-apply').addEventListener('click', async () => {
+      const r = await runAction('Apply preset', () => api('/api/preset/apply', {index:i}));
+      if (r) notify('Preset ' + (i + 1) + ' applied');
+    });
+    node.querySelector('.preset-clear').addEventListener('click', async () => {
+      if (!confirm('Clear preset ' + (i + 1) + '?')) return;
+      const r = await runAction('Clear preset', () => api('/api/preset', {index:i, clear:1}));
+      if (r) { dirty = false; dutiesInput.value = ''; nameInput.value = ''; notify('Preset ' + (i + 1) + ' cleared'); }
+    });
+    list.appendChild(node);
+    presetRows.push({node, nameInput, dutiesInput, getNameDirty:() => dirty,
+      clearDirty:() => { dirty = false; }});
+  }
+}
+
+function setText(el, text) { if (el.textContent !== text) el.textContent = text; }
+function applyState(s) {
+  currentState = s;
+  const online = !!s.target.online;
+  $('offlineBanner').classList.toggle('hidden', online);
+  $('pillMode').textContent = 'Mode: ' + s.mode;
+  if (s.firmware) $('firmwareInfo').textContent = 'ESP32 firmware ' + s.firmware.version +
+    ' (' + s.firmware.build_id + ') · Next boot: ' + s.next_mode;
+  const pt = $('pillTarget');
+  pt.textContent = 'Target: ' + (online ? 'online' : 'offline');
+  pt.className = 'pill ' + (online ? 'ok' : 'bad');
+  const pw = $('pillWifi');
+  const wifi = s.wifi || {};
+  if (wifi.mode === 'ap') {
+    pw.textContent = 'WiFi AP: ' + (wifi.ssid || '') + (wifi.ip ? ' @ ' + wifi.ip : '');
+    pw.className = 'pill ok';
+  } else {
+    pw.textContent = 'WiFi STA: ' + (wifi.connected ? (wifi.ssid || 'connected') + ' @ ' + (wifi.ip || '?') : 'disconnected');
+    pw.className = 'pill ' + (wifi.connected ? 'ok' : 'warn');
+  }
+  const pm = $('pillMqtt');
+  pm.textContent = 'MQTT: ' + (s.mqtt.enabled ? (s.mqtt.host || 'enabled') : 'disabled');
+  pm.className = 'pill ' + (s.mqtt.enabled ? 'ok' : '');
+  $('modeProgrammer').disabled = (s.next_mode || s.mode) === 'programmer';
+  $('modeController').disabled = (s.next_mode || s.mode) === 'controller';
+
+  setText($('targetInfo'), online
+    ? 'Firmware ' + s.target.firmware_major + '.' + s.target.firmware_minor +
+      ' | available ' + fmtMask(s.target.available_mask) + ' | active ' + fmtMask(s.target.active_mask) +
+      ' | frames ' + s.target.frames + ' | failures ' + s.target.failures
+    : 'Target offline | frame failures ' + s.target.failures);
+
+  (s.channels || []).forEach((ch, i) => {
+    const row = channelRows[i];
+    if (!row) return;
+    const available = online && ch.available;
+    row.node.classList.toggle('unavailable', !available);
+    const fixedOn = online && !ch.available && ch.duty === 1000;
+    setText(row.badge, !online ? 'offline' : (fixedOn ? 'always on' : (ch.available ? 'available' : 'unavailable')));
+    row.slider.disabled = !available;
+    if (document.activeElement !== row.nameInput && !row.getNameDirty()) row.nameInput.value = ch.name || '';
+    if (document.activeElement !== row.slider) {
+      row.slider.value = ch.duty;
+      loop_setDuty(row, ch.duty);
+    }
+  });
+
+  (s.groups || []).forEach((g, i) => {
+    const row = groupRows[i];
+    if (!row || row.getNameDirty()) return;
+    if (document.activeElement !== row.nameInput) row.nameInput.value = g.name || '';
+    if (document.activeElement !== row.maskInput) row.maskInput.value = fmtMask(g.mask);
+  });
+
+  (s.presets || []).forEach((p, i) => {
+    const row = presetRows[i];
+    if (!row || row.getNameDirty()) return;
+    if (document.activeElement !== row.nameInput) row.nameInput.value = p.name || '';
+    if (document.activeElement !== row.dutiesInput) row.dutiesInput.value = (p.duty || []).join(',');
+  });
+
+  applyEffectState(s.target);
+  applyProceduralState(s.effects || {}, s.audio || {});
+  applyMqttState(s.mqtt);
+  applyWifiState(s.wifi);
+}
+function loop_setDuty(row, duty) {
+  setText(row.pctEl, pct(duty));
+  setText(row.rawEl, duty + ' / 1000');
+}
+function applyEffectState(t) {
+  const e = t.effect || {};
+  if (!e.active) { setText($('effectStatus'), 'No effect active.'); return; }
+  setText($('effectStatus'), 'Active: ' + (effectNames[e.type] || e.type) + ' | mask ' + fmtMask(e.mask) +
+    ' | level ' + pct(e.level) + ' | period ' + e.period_ms + ' ms');
+}
+function applyProceduralState(e, a) {
+  if (document.activeElement !== $('procEffect')) $('procEffect').value = String(e.effect || 1);
+  if (document.activeElement !== $('procMode')) $('procMode').value = String(e.mode === 2 ? 2 : 1);
+  const fields = [['procBrightness','brightness'],['procSpeed','speed'],['procCycle','cycle_seconds'],['firePreset','fire_preset'],['fireFuel','fuel'],['fireCooling','cooling'],['fireTurbulence','turbulence'],['fireWind','wind'],['fireSpark','spark'],['fireFlame','flame'],['fireMovement','movement'],['fireTemp','temperature']];
+  fields.forEach(([id,key]) => { if (document.activeElement !== $(id) && e[key] !== undefined) $(id).value = e[key]; });
+  if (document.activeElement !== $('procFixtures')) $('procFixtures').value = '0x' + Number(e.fixture_mask || 0xffff).toString(16);
+  if (e.palette && document.activeElement !== $('procPalette')) $('procPalette').value = e.palette.map(v => Number(v).toString(16).padStart(6,'0')).join(',');
+  $('procBrightnessLabel').textContent = pct(Number(e.brightness || 0));
+  $('proceduralStatus').textContent = e.running ? 'Running · ' + (e.frames || 0) + ' frames · ' + (e.transitions || 0) + ' transitions' : 'Idle · mode ' + (e.mode === 4 ? 'off' : e.mode === 0 ? 'manual' : 'external');
+  if (document.activeElement !== $('audioEnabled')) $('audioEnabled').checked = !!a.enabled;
+  if (document.activeElement !== $('audioSource')) $('audioSource').value = a.input_gpio === -2 ? 'factory' : a.input_gpio < 0 ? 'disabled' : 'adc';
+  if (a.input_gpio >= 0 && document.activeElement !== $('audioGpio')) $('audioGpio').value = a.input_gpio;
+  [['audioSensitivity','sensitivity'],['audioAttack','attack'],['audioDecay','decay']].forEach(([id,key]) => { if (e[key] !== undefined && document.activeElement !== $(id)) $(id).value = e[key]; });
+  const source = a.input_gpio === -2 ? 'Factory PA11 digital gate' : 'ADC GPIO ' + a.input_gpio;
+  $('audioStatus').textContent = a.available ? source + ' · level ' + pct(a.level || 0) + (a.input_gpio === -2 ? ' · single-band fallback' : ' · bass/mid/treble ' + [a.bass,a.mid,a.treble].map(v=>Math.round((v||0)/10)+'%').join(' / ')) + (a.beat ? ' · BEAT' : '') : (a.input_gpio === -2 ? 'Factory PA11 gate enabled; waiting for target telemetry.' : 'No verified raw microphone route. Select a confirmed ESP32 ADC1 GPIO only after wiring is verified.');
+}
+function applyMqttState(m) {
+  $('mqttPasswordState').textContent = m.password_set ? 'A password is saved.' : 'No password saved.';
+  if (mqttDirty) return;
+  $('mqttEnabled').checked = !!m.enabled;
+  $('mqttHost').value = m.host || '';
+  $('mqttPort').value = m.port || 1883;
+  $('mqttUsername').value = m.username || '';
+  $('mqttPrefix').value = m.prefix || '';
+}
+function applyWifiState(w) {
+  if ($('wifiInfo')) {
+    $('wifiInfo').textContent = w && w.mode === 'ap'
+      ? 'Current: SoftAP "' + (w.ssid || '') + '" channel ' + (w.channel || '?')
+      : (w.connected ? 'Current: connected to "' + (w.ssid || '') + '" RSSI ' + w.rssi + ' dBm, IP ' + (w.ip || '?') : 'Current: not connected');
+  }
+  if (wifiDirty) return;
+  if (w && w.mode !== 'ap' && document.activeElement !== $('wifiSsid')) $('wifiSsid').value = w.ssid || '';
+}
+
+async function refreshState() {
+  if (refreshing) return;
+  refreshing = true;
+  try {
+    const s = await request('/api/state', {method:'GET'});
+    applyState(s);
+  } catch (err) {
+    setText($('pillTarget'), 'Target: unreachable');
+    $('pillTarget').className = 'pill bad';
+  } finally { refreshing = false; }
+}
+
+$('allOff').addEventListener('click', async () => {
+  const r = await runAction('All off', () => api('/api/all_off', {}));
+  if (r) notify('Outputs off. DDP released.');
+});
+$('audioSave').addEventListener('click', async () => {
+  const source = $('audioSource').value;
+  const gpio = source === 'factory' ? -2 : source === 'disabled' ? -1 : Number($('audioGpio').value);
+  const r = await runAction('Save microphone settings', () => api('/api/audio', {enabled:$('audioEnabled').checked ? 1 : 0, gpio, sensitivity:Number($('audioSensitivity').value), attack:Number($('audioAttack').value), decay:Number($('audioDecay').value)}));
+  if (r) notify('Microphone settings saved.');
+});
+$('effectLevel').addEventListener('input', () => { $('effectLevelLabel').textContent = pct(Number($('effectLevel').value)); });
+$('effectApply').addEventListener('click', async () => {
+  const type = $('effectType').value;
+  const params = {type:type};
+  const maskText = $('effectMask').value.trim();
+  if (type !== 'off') {
+    if (maskText) { try { params.mask = parseMask(maskText); } catch (e) { notify(e.message, true); return; } }
+    params.level = Number($('effectLevel').value);
+    params.period = Number($('effectPeriod').value);
+  }
+  const r = await runAction('Apply effect', () => api('/api/effect', params));
+  if (r) notify('Effect applied');
+});
+$('effectOff').addEventListener('click', async () => {
+  const r = await runAction('Effect off', () => api('/api/effect', {type:'off'}));
+  if (r) notify('Effect off');
+});
+function proceduralParams(action) {
+  let fixture_mask;
+  try { fixture_mask = parseMask($('procFixtures').value); } catch (e) { notify(e.message, true); return null; }
+  return {action, effect:$('procEffect').value, mode:$('procMode').value, fixture_mask,
+    brightness:$('procBrightness').value, speed:$('procSpeed').value, cycle_seconds:$('procCycle').value,
+    fire_preset:$('firePreset').value, fuel:$('fireFuel').value, cooling:$('fireCooling').value,
+    turbulence:$('fireTurbulence').value, wind:$('fireWind').value, spark:$('fireSpark').value,
+    flame:$('fireFlame').value, movement:$('fireMovement').value, temperature:$('fireTemp').value,
+    palette:$('procPalette').value.replaceAll('#','')};
+}
+$('procBrightness').addEventListener('input',()=>{ $('procBrightnessLabel').textContent=pct(Number($('procBrightness').value)); });
+$('procActivate').addEventListener('click',async()=>{ const p=proceduralParams('activate'); if(!p)return; const r=await runAction('Activate procedural effect',()=>api('/api/effects',p)); if(r)notify('Procedural effect activated'); });
+$('procRandom').addEventListener('click',async()=>{ const r=await runAction('Random effect',()=>api('/api/effects',{action:'random'})); if(r)notify('Random effect selected'); });
+$('procOff').addEventListener('click',async()=>{ const r=await runAction('Effects off',()=>api('/api/effects',{action:'off'})); if(r)notify('Effects off'); });
+$('procExport').addEventListener('click',()=>{ const blob=new Blob([JSON.stringify(currentState?.effects||{},null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='spoo-effects.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),500); });
+$('mqttHost').addEventListener('input', () => { mqttDirty = true; });
+$('mqttPort').addEventListener('input', () => { mqttDirty = true; });
+$('mqttUsername').addEventListener('input', () => { mqttDirty = true; });
+$('mqttPassword').addEventListener('input', () => { mqttDirty = true; });
+$('mqttPrefix').addEventListener('input', () => { mqttDirty = true; });
+$('mqttEnabled').addEventListener('change', () => { mqttDirty = true; });
+$('mqttClearPassword').addEventListener('change', () => { mqttDirty = true; });
+$('mqttSave').addEventListener('click', async () => {
+  const params = {
+    host: $('mqttHost').value.trim(), port: Number($('mqttPort').value || 1883),
+    username: $('mqttUsername').value, prefix: $('mqttPrefix').value.trim(),
+    enabled: $('mqttEnabled').checked ? '1' : '0'
+  };
+  if ($('mqttClearPassword').checked) params.clear_password = '1';
+  else if ($('mqttPassword').value !== '') params.password = $('mqttPassword').value;
+  const r = await runAction('Save MQTT', () => api('/api/settings/mqtt', params));
+  if (r) {
+    mqttDirty = false; $('mqttPassword').value = ''; $('mqttClearPassword').checked = false;
+    notify('MQTT settings saved');
+    refreshState();
+  }
+});
+$('wifiSsid').addEventListener('input', () => { wifiDirty = true; });
+$('wifiPassword').addEventListener('input', () => { wifiDirty = true; });
+$('wifiAuth').addEventListener('change', () => { wifiDirty = true; });
+$('wifiSave').addEventListener('click', async () => {
+  const ssid = $('wifiSsid').value;
+  if (ssid === '' && !confirm('Clear saved Station WiFi credentials so the board falls back to menuconfig defaults after reboot?')) return;
+  const r = await runAction('Save WiFi', () => api('/api/wifi', {ssid:ssid, password:$('wifiPassword').value, auth:$('wifiAuth').value}));
+  if (r) {
+    wifiDirty = true; $('wifiPassword').value = '';
+    notify('WiFi settings saved; reboot to apply');
+  }
+});
+$('modeProgrammer').addEventListener('click', async () => {
+  if (!confirm('Switch to Programmer mode? The target will be asked to return to SWD when you reboot.')) return;
+  const reboot = $('modeReboot').checked ? '1' : '0';
+  const r = await runAction('Switch mode', () => api('/api/mode', {mode:'programmer', reboot:reboot}));
+  if (r) notify(r.target_swd === false ?
+    'Rebooting. Target did not confirm SWD return.' :
+    (r.rebooting ? 'Mode saved. Rebooting.' : 'Mode saved. Reboot required.'));
+});
+$('modeController').addEventListener('click', async () => {
+  if (!confirm('Switch to Controller mode? The board must reboot.')) return;
+  const reboot = $('modeReboot').checked ? '1' : '0';
+  const r = await runAction('Switch mode', () => api('/api/mode', {mode:'controller', reboot:reboot}));
+  if (r) notify(r.rebooting ? 'Mode saved; rebooting' : 'Mode saved; reboot required');
+});
+$('rebootBtn').addEventListener('click', async () => {
+  if (!confirm('Reboot the device now?')) return;
+  try {
+    const r = await api('/api/reboot', {});
+    notify(r.target_swd === false ? 'Rebooting. Target did not confirm SWD return.' : 'Rebooting...');
+  }
+  catch (err) { notify('Reboot failed: ' + err.message, true); }
+});
+$('otaUpload').addEventListener('click', () => {
+  const file = $('otaFile').files[0];
+  if (!file) { notify('Choose a firmware .bin file first', true); return; }
+  if (!confirm('Upload ' + file.name + ' (' + file.size + ' bytes) as the next OTA image?')) return;
+  const xhr = new XMLHttpRequest();
+  const prog = $('otaProgress'), status = $('otaStatus'), button = $('otaUpload');
+  button.disabled = true; prog.value = 0; status.textContent = 'Uploading...';
+  xhr.upload.onprogress = e => {
+    if (e.lengthComputable) {
+      const p = Math.round(e.loaded * 100 / e.total);
+      prog.value = p; status.textContent = p + '%';
+    }
+  };
+  xhr.onload = () => {
+    button.disabled = false;
+    let data = null;
+    try { data = JSON.parse(xhr.responseText); } catch (_) {}
+    if (xhr.status >= 200 && xhr.status < 300 && data && data.ok !== false) {
+      prog.value = 100; status.textContent = 'Uploaded; reboot to boot it';
+      notify('Firmware uploaded; reboot to boot the new image');
+    } else {
+      const msg = (data && data.error) || ('HTTP ' + xhr.status);
+      status.textContent = 'Failed: ' + msg;
+      notify('OTA failed: ' + msg, true);
+    }
+  };
+  xhr.onerror = () => {
+    button.disabled = false; status.textContent = 'Network error';
+    notify('OTA upload failed: network error', true);
+  };
+  xhr.open('POST', '/api/ota');
+  xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+  xhr.send(file);
+});
+
+buildChannels(); buildGroups(); buildPresets();
+refreshState();
+setInterval(refreshState, 1000);
+</script>
+</body>
+</html>

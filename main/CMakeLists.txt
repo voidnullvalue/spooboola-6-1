@@ -14,7 +14,29 @@ if(CMAKE_PROJECT_NAME STREQUAL "cmsis_dap_tcp_esp32")
     list(APPEND COMPONENT_SRCS "main.c")
 endif()
 
-set(PRIV_REQUIRES "spi_flash" "esp_driver_gpio" "esp_adc" "esp_app_format")
+set(PRIV_REQUIRES
+    "spi_flash" "esp_driver_gpio" "esp_adc" "esp_app_format"
+    "light_protocol" "esp_http_server" "app_update" "esp_netif"
+    "espressif__mqtt")
+
+if(CONFIG_ESP_DAP_PARTY_LIGHT_CONTROLLER)
+    list(APPEND COMPONENT_SRCS
+        "app_mode.c"
+        "light_config.c"
+        "peripheral_link.c"
+        "controller.c"
+        "effects_engine.c"
+        "audio_engine.c"
+        "ddp_model.c"
+        "ddp_service.c"
+        "web_server.c"
+        "mqtt_bridge.c"
+        "party_light.c")
+    set(COMPONENT_EMBED_FILES "index.html")
+endif()
+
+# Dependencies resolve before sdkconfig is available, so requirements above
+# must remain unconditional even though the sources are conditional.
 
 # esp_wifi unconditional: REQUIRES resolves before sdkconfig is available.
 set(REQUIRES
@@ -68,5 +90,6 @@ endif()
 idf_component_register(SRCS ${COMPONENT_SRCS}
                        PRIV_REQUIRES ${PRIV_REQUIRES}
                        REQUIRES ${REQUIRES}
+                       EMBED_FILES ${COMPONENT_EMBED_FILES}
                        INCLUDE_DIRS ".")
 

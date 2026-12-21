@@ -16,6 +16,7 @@
 #include <sys/socket.h>
 #include <netdb.h>
 #include <arpa/inet.h>
+#include <sys/time.h>
 
 #include "DAP_config.h"
 #include "DAP.h"
@@ -59,6 +60,7 @@
 #define DAP_PKT_TYPE_REQUEST    0x01
 #define DAP_PKT_TYPE_RESPONSE   0x02
 #define CMSIS_DAP_TCP_MAX_TASKS 4
+#define CMSIS_DAP_MAX_INSTANCE 4
 
 #ifndef MAX
 #define MAX(a, b)               \
@@ -100,11 +102,72 @@ struct cmsis_dap_tcp_state {
     char client_ip_str[MAX_INET_ADDRSTRLEN];
     int client_port;
     bool client_connected;
+    bool setup_done;
 };
 
 static struct cmsis_dap_tcp_state *task_states[CMSIS_DAP_TCP_MAX_TASKS];
 static portMUX_TYPE task_states_mux = portMUX_INITIALIZER_UNLOCKED;
 static __thread struct cmsis_dap_tcp_state *task_state;
+static bool instance_active[CMSIS_DAP_MAX_INSTANCE];
+static bool instance_stop_requested[CMSIS_DAP_MAX_INSTANCE];
+
+static bool valid_instance(int instance)
+{
+    return instance >= 1 && instance <= CMSIS_DAP_MAX_INSTANCE;
+}
+
+static bool instance_is_active(int instance)
+{
+    if (!valid_instance(instance))
+        return false;
+    bool active;
+    portENTER_CRITICAL(&task_states_mux);
+    active = instance_active[instance - 1];
+    portEXIT_CRITICAL(&task_states_mux);
+    return active;
+}
+
+static bool stop_is_requested(int instance)
+{
+    if (!valid_instance(instance))
+        return true;
+    bool requested;
+    portENTER_CRITICAL(&task_states_mux);
+    requested = instance_stop_requested[instance - 1];
+    portEXIT_CRITICAL(&task_states_mux);
+    return requested;
+}
+
+static void instance_finish(int instance)
+{
+    if (!valid_instance(instance))
+        return;
+    portENTER_CRITICAL(&task_states_mux);
+    instance_active[instance - 1] = false;
+    instance_stop_requested[instance - 1] = false;
+    portEXIT_CRITICAL(&task_states_mux);
+}
+
+bool cmsis_dap_tcp_stop(int instance, TickType_t timeout)
+{
+    if (!valid_instance(instance))
+        return false;
+    portENTER_CRITICAL(&task_states_mux);
+    if (!instance_active[instance - 1]) {
+        portEXIT_CRITICAL(&task_states_mux);
+        return true;
+    }
+    instance_stop_requested[instance - 1] = true;
+    portEXIT_CRITICAL(&task_states_mux);
+
+    TickType_t start = xTaskGetTickCount();
+    while (instance_is_active(instance)) {
+        if ((xTaskGetTickCount() - start) >= timeout)
+            return false;
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+    return true;
+}
 
 // ---------------------------------------------------------------------------
 // Use our own receive buffer to accumulate from the socket until a complete
@@ -421,13 +484,25 @@ void cmsis_dap_print_status(FILE *out)
 BaseType_t cmsis_dap_tcp_start(const struct cmsis_dap_tcp_config *config,
         const char *task_name, TaskHandle_t *handle)
 {
-    if(config == NULL)
+    if (config == NULL || !valid_instance(config->instance))
         return pdFAIL;
 
-    return xTaskCreate(cmsis_dap_tcp_task,
+    portENTER_CRITICAL(&task_states_mux);
+    if (instance_active[config->instance - 1]) {
+        portEXIT_CRITICAL(&task_states_mux);
+        return pdFAIL;
+    }
+    instance_active[config->instance - 1] = true;
+    instance_stop_requested[config->instance - 1] = false;
+    portEXIT_CRITICAL(&task_states_mux);
+
+    BaseType_t ret = xTaskCreate(cmsis_dap_tcp_task,
             task_name ? task_name : "cmsis_dap_tcp_task",
             CMSIS_DAP_TCP_TASK_STACK_SIZE, (void *) config,
             CMSIS_DAP_TCP_TASK_PRIORITY, handle);
+    if (ret != pdPASS)
+        instance_finish(config->instance);
+    return ret;
 }
 
 void cmsis_dap_tcp_task(void *arg)
@@ -439,6 +514,7 @@ void cmsis_dap_tcp_task(void *arg)
     if (state == NULL) {
         fprintf(stderr, "cmsis_dap_tcp %d: failed to allocate task state: %s\n",
                 config->instance, strerror(errno));
+        instance_finish(config->instance);
         vTaskDelete(NULL);
         return;
     }
@@ -450,6 +526,7 @@ void cmsis_dap_tcp_task(void *arg)
         fprintf(stderr, "cmsis_dap_tcp %d: resource conflict on port or "
                 "JTAG pins.\n", task_state->config->instance);
         free(state);
+        instance_finish(config->instance);
         vTaskDelete(NULL);
         return;
     }
@@ -459,6 +536,7 @@ void cmsis_dap_tcp_task(void *arg)
     char gpio_str[80];
     format_gpios(gpio_str, sizeof(gpio_str), &config->gpio);
     DAP_Setup();
+    state->setup_done = true;
 
 #ifdef CONFIG_LWIP_IPV6
     // Dual stack to allow both IPv4 and IPv6 listeners.
@@ -473,7 +551,10 @@ void cmsis_dap_tcp_task(void *arg)
         fprintf(stderr, "cmsis_dap_tcp %d: Failed to create listening "
                 "socket: %s\n", task_state->config->instance, strerror(errno));
         release_resources(resources_slot);
+        if (state->setup_done)
+            PORT_OFF();
         free(state);
+        instance_finish(config->instance);
         vTaskDelete(NULL);
         return;
     }
@@ -497,7 +578,10 @@ void cmsis_dap_tcp_task(void *arg)
         fprintf(stderr, "cmsis_dap_tcp %d: Failed to create listening "
                 "socket: %s\n", task_state->config->instance, strerror(errno));
         release_resources(resources_slot);
+        if (state->setup_done)
+            PORT_OFF();
         free(state);
+        instance_finish(config->instance);
         vTaskDelete(NULL);
         return;
     }
@@ -512,7 +596,10 @@ void cmsis_dap_tcp_task(void *arg)
                 task_state->config->instance, strerror(errno));
         close(listener_fd);
         release_resources(resources_slot);
+        if (state->setup_done)
+            PORT_OFF();
         free(state);
+        instance_finish(config->instance);
         vTaskDelete(NULL);
         return;
     }
@@ -522,7 +609,10 @@ void cmsis_dap_tcp_task(void *arg)
                 task_state->config->instance, strerror(errno));
         close(listener_fd);
         release_resources(resources_slot);
+        if (state->setup_done)
+            PORT_OFF();
         free(state);
+        instance_finish(config->instance);
         vTaskDelete(NULL);
         return;
     }
@@ -541,7 +631,7 @@ void cmsis_dap_tcp_task(void *arg)
     state->client_connected = false;
     state->client_ip_str[0] = '\0';
 
-    while (1) {
+    while (!stop_is_requested(config->instance)) {
         struct sockaddr_storage client_addr;
         socklen_t addr_len = sizeof(client_addr);
 
@@ -551,7 +641,8 @@ void cmsis_dap_tcp_task(void *arg)
         if (client_fd >= 0) FD_SET(client_fd, &read_fds);
         int fdmax = MAX(client_fd, listener_fd);
 
-        int sel = select(fdmax + 1, &read_fds, NULL, NULL, NULL);
+        struct timeval timeout = { .tv_sec = 0, .tv_usec = 100000 };
+        int sel = select(fdmax + 1, &read_fds, NULL, NULL, &timeout);
         if (sel < 0) {
             if (errno == EINTR)
                 continue;
@@ -559,6 +650,8 @@ void cmsis_dap_tcp_task(void *arg)
                     task_state->config->instance, strerror(errno));
             break;
         }
+        if (sel == 0)
+            continue;
 
         LOG_DEBUG("run %d", ++run);
 
@@ -661,7 +754,10 @@ void cmsis_dap_tcp_task(void *arg)
 
     if (client_fd >= 0) close(client_fd);
     close(listener_fd);
+    if (state->setup_done)
+        PORT_OFF();
     release_resources(resources_slot);
     free(state);
+    instance_finish(config->instance);
     vTaskDelete(NULL);
 }

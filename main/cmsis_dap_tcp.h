@@ -5,6 +5,7 @@
 extern "C" {
 #endif
 
+#include <stdbool.h>
 #include <stdio.h>
 #include "DAP_gpio_config.h"
 #include "freertos/FreeRTOS.h"
@@ -25,6 +26,8 @@ struct cmsis_dap_tcp_config {
 // valid for the lifetime of the task.
 BaseType_t cmsis_dap_tcp_start(const struct cmsis_dap_tcp_config *config,
         const char *task_name, TaskHandle_t *handle);
+
+bool cmsis_dap_tcp_stop(int instance, TickType_t timeout);
 
 // Task that runs the TCP server and processes requests and responses.
 void cmsis_dap_tcp_task(void* arg);
