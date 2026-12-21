@@ -1,0 +1,6 @@
+SPOOBOOLA incorporates material from cmsis_dap_tcp_esp32:
+https://github.com/bkuschak/cmsis_dap_tcp_esp32
+
+The inherited upstream material remains subject to Apache License 2.0,
+included in this repository as LICENSE-APACHE. New SPOOBOOLA work is available
+under the MIT License in LICENSE.
